@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Local Area & Dining Guide | UP GRADe Workshop</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Source Sans 3','Segoe UI',sans-serif;background:#FAFAFA;color:#333}
+.header{background:#1A1A2E;color:#fff;padding:40px 24px 32px;text-align:center}
+.header-sub{font-size:13px;letter-spacing:3px;opacity:.6;margin-bottom:8px;font-weight:500}
+.header h1{font-family:'Playfair Display',Georgia,serif;font-size:clamp(28px,5vw,42px);font-weight:700;margin:0 0 8px;line-height:1.2}
+.header p{font-size:15px;opacity:.65;max-width:520px;margin:0 auto;line-height:1.5}
+.content{max-width:960px;margin:0 auto;padding:24px 16px 0}
+#map{height:380px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.1);margin-bottom:12px;z-index:1}
+.map-legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:20px;font-size:11px;color:#888}
+.map-legend span{display:inline-flex;align-items:center;gap:4px}
+.map-legend .dot{width:10px;height:10px;border-radius:50%;display:inline-block;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.venue-box{background:#FFF8E7;border:1px solid #F0DFA0;border-radius:8px;padding:14px 18px;margin-bottom:28px;font-size:14px;line-height:1.6}
+.fs{margin-bottom:16px}.fs:last-of-type{margin-bottom:24px}
+.fl{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#888;margin-bottom:8px;font-weight:600}
+.fr{display:flex;gap:8px;flex-wrap:wrap}
+.fb{padding:7px 14px;border-radius:20px;border:1.5px solid #ccc;background:#fff;font-size:13px;cursor:pointer;font-family:inherit;font-weight:500;transition:all .15s}
+.fb:hover{opacity:.85}
+.summary{display:none;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:14px;color:#666}
+.clear-btn{padding:5px 12px;border-radius:6px;border:1px solid #ccc;background:#fff;font-size:12px;cursor:pointer;font-family:inherit;color:#888}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px;padding-bottom:48px}
+.card{background:#fff;border-radius:10px;border:1px solid #E8E8E8;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.04);transition:border-color .3s,box-shadow .3s}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.cn{margin:0 0 2px;font-family:'Playfair Display',Georgia,serif;font-size:18px;font-weight:600;color:#1A1A2E}
+.cn a{color:inherit;text-decoration:none;border-bottom:1px solid #ccc}
+.cc{font-size:13px;color:#888}
+.cr{text-align:right;flex-shrink:0;margin-left:12px}
+.stars{color:#D4A844;font-size:13px;letter-spacing:1px}
+.se{color:#D0D0D0}.sn{color:#777;font-size:12px;margin-left:4px}
+.wt{font-size:11px;color:#999;margin-top:2px}
+.cd{font-size:14px;color:#555;margin:8px 0;line-height:1.5}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:500}
+.hb{font-size:13px;color:#555;background:#F8F9FA;border-radius:6px;padding:8px 12px;margin-bottom:8px}
+.ca{font-size:12px;color:#888}.ca a{color:#2D5F8A;text-decoration:none}
+.nr{grid-column:1/-1;text-align:center;padding:48px 20px;color:#999}
+.footer{text-align:center;padding:24px 0 48px;font-size:13px;color:#aaa;border-top:1px solid #eee}
+.leaflet-popup-content-wrapper{border-radius:8px!important;font-family:'Source Sans 3',sans-serif!important}
+.leaflet-popup-content{margin:10px 14px!important;font-size:13px!important;line-height:1.4!important}
+.popup-name{font-family:'Playfair Display',Georgia,serif;font-weight:600;font-size:14px;color:#1A1A2E;margin-bottom:2px}
+.popup-meta{font-size:12px;color:#888}
+.popup-hours{font-size:11px;color:#666;margin-top:4px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-sub">UP GRADe Workshop · University of Pennsylvania</div>
+  <h1>Local Area & Dining Guide</h1>
+  <p>May 15 – 16, 2026</p>
+</div>
+
+<div class="content">
+  <div id="map"></div>
+
+  <div class="map-legend" id="map-legend"></div>
+
+  <div class="venue-box">
+    <strong>Venue:</strong> David Rittenhouse Laboratory, 209 S 33rd St, Philadelphia, PA 19104.
+    Most restaurants listed below are within a 5 to 15 minute walk.
+  </div>
+
+  <div class="fs">
+    <div class="fl">When are you eating?</div>
+    <div class="fr" id="time-filters"></div>
+  </div>
+  <div class="fs">
+    <div class="fl">Category</div>
+    <div class="fr" id="cat-filters"></div>
+  </div>
+  <div class="fs" style="margin-bottom:24px">
+    <div class="fl">Dietary / Allergy</div>
+    <div class="fr" id="diet-filters"></div>
+  </div>
+
+  <div class="summary" id="summary">
+    <span id="count"></span>
+    <button class="clear-btn" onclick="clearAll()">Clear all filters</button>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="footer">
+    Hours shown are from Google Maps as of May 2026 and may vary. Always confirm hours directly with the restaurant before visiting.<br>
+    UP GRADe Workshop · University of Pennsylvania · May 15 – 16, 2026
+  </div>
+</div>
+
+<script>
+const DATA=[
+{id:"board-brew",name:"Board and Brew",desc:"Board game café with coffee, sandwiches, brunch and bar menu",cuisine:"Café / American",address:"3200 Chestnut St",lat:39.9539064,lng:-75.1892385,rating:4.2,price:"$$",categories:["coffee","breakfast","sit-down"],dietary:["vegetarian"],fri:"7:30 AM – 11 PM",sat:"9 AM – 11 PM",url:"https://www.theboardandbrew.com/"},
+{id:"top-hat",name:"Top Hat Coffee Lounge",desc:"Specialty coffee, waffles, pastries",cuisine:"Café / Waffles",address:"3131 Walnut St",lat:39.9524605,lng:-75.1872864,rating:4.7,price:"$$",categories:["coffee","breakfast"],dietary:["vegetarian"],fri:"7 AM – 3 PM",sat:"9 AM – 4 PM",url:"https://tophat-espresso.com/"},
+{id:"haraz",name:"Haraz Coffee House",desc:"Yemeni coffee, saffron and pistachio lattes, pastries",cuisine:"Yemeni Café",address:"3421 Chestnut St",lat:39.9545718,lng:-75.1924216,rating:4.2,price:null,categories:["coffee"],dietary:["vegetarian"],fri:"7 AM – 10 PM",sat:"7 AM – 10 PM",url:"https://harazcoffeehouse.com/"},
+{id:"saxbys",name:"Saxby's",desc:"Coffee, lattes, bagels, breakfast burritos",cuisine:"Café",address:"65 N 34th St (Drexel)",lat:39.9574053,lng:-75.1908136,rating:4.3,price:"$",categories:["coffee","breakfast"],dietary:["vegetarian"],fri:"7:30 AM – 5 PM",sat:"8 AM – 5 PM",url:"http://saxbyscoffee.com/"},
+{id:"madis",name:"Madis Coffee Roasters",desc:"Coffee roaster with breakfast sandwiches, pastries, lunch items",cuisine:"Café / Breakfast",address:"3527 Lancaster Ave",lat:39.9585283,lng:-75.1931625,rating:4.8,price:null,categories:["coffee","breakfast"],dietary:["vegetarian"],fri:"7 AM – 6 PM",sat:"7 AM – 6 PM",url:"https://madiscoffee.com/pages/university-city-cafe"},
+{id:"shibam",name:"Shibam Coffee",desc:"Yemeni café with specialty lattes, pastries, sandwiches",cuisine:"Yemeni Café",address:"3748 Lancaster Ave",lat:39.9600085,lng:-75.1966591,rating:4.8,price:null,categories:["coffee"],dietary:["vegetarian"],fri:"6 AM – 12 AM",sat:"9 AM – 12 AM",url:"https://www.shibamphilly.com/"},
+{id:"knockbox",name:"Knockbox Cafe",desc:"Coffee, breakfast sandwiches, pastries",cuisine:"Café",address:"405 S 45th St",lat:39.951501,lng:-75.2123552,rating:4.7,price:"$",categories:["coffee","breakfast"],dietary:["vegetarian"],fri:"7 AM – 7 PM",sat:"7 AM – 7 PM",url:"https://www.knockboxphilly.com/"},
+{id:"shake-shack",name:"Shake Shack",desc:"Burgers, chicken sandwiches, fries, milkshakes",cuisine:"Burgers",address:"3200 Chestnut St",lat:39.9538874,lng:-75.1892727,rating:4.2,price:"$$",categories:["fast-casual"],dietary:["vegetarian"],fri:"10 AM – 11 PM",sat:"10 AM – 11 PM",url:"https://www.shakeshack.com/"},
+{id:"franklins",name:"Franklin's Table",desc:"Food court with multiple vendors including Goldie Falafel and Pitruco Pizza",cuisine:"Food Court",address:"3401 Walnut St",lat:39.953034,lng:-75.1925721,rating:4.3,price:null,categories:["fast-casual"],dietary:["vegetarian","vegan"],fri:"11 AM – 8 PM",sat:"11 AM – 8 PM",url:"https://www.shopsatpenn.com/franklins-table"},
+{id:"goldie",name:"Goldie Falafel",desc:"Falafel sandwiches, fries, tahini shakes (fully vegan)",cuisine:"Vegan / Israeli",address:"3401 Walnut St (Franklin's Table)",lat:39.9529929,lng:-75.1922798,rating:4.2,price:"$",categories:["fast-casual"],dietary:["vegan","vegetarian","dairy-free"],fri:"11 AM – 7 PM",sat:"11 AM – 5 PM",url:"https://goldiefalafel.com/"},
+{id:"masala",name:"Masala Kitchen",desc:"Indian kati rolls, platters, wraps",cuisine:"Indian",address:"3404 Sansom St",lat:39.9535101,lng:-75.1924985,rating:4.9,price:"$",categories:["fast-casual"],dietary:["vegetarian","halal"],fri:"11 AM – 12 AM",sat:"12 PM – 12 AM",url:"https://masalakitchenphilly.getbento.com/"},
+{id:"puyero",name:"Puyero Venezuelan Flavor",desc:"Venezuelan arepas, empanadas, tostones, bowls",cuisine:"Venezuelan",address:"3428 Sansom St",lat:39.9535536,lng:-75.1931768,rating:4.7,price:"$",categories:["fast-casual"],dietary:["gluten-free","vegetarian"],fri:"11 AM – 9 PM",sat:"11 AM – 6 PM",url:"https://www.puyeroflavor.com/"},
+{id:"dig-inn",name:"Dig Inn",desc:"Build-your-own bowls with seasonal vegetables and proteins",cuisine:"Healthy Bowls",address:"140 S 36th St",lat:39.9536662,lng:-75.1950422,rating:4.6,price:"$$",categories:["fast-casual"],dietary:["vegetarian","vegan","gluten-free"],fri:"11 AM – 10 PM",sat:"11 AM – 10 PM",url:"https://www.diginn.com/"},
+{id:"honeygrow",name:"honeygrow",desc:"Customizable stir-fry noodles, salads, honeybar desserts",cuisine:"Stir-Fry / Salads",address:"3731 Walnut St",lat:39.9537318,lng:-75.1978196,rating:4.2,price:"$$",categories:["fast-casual"],dietary:["vegetarian","vegan"],fri:"10:30 AM – 11 PM",sat:"10:30 AM – 11 PM",url:"https://www.honeygrow.com/"},
+{id:"cm-chicken",name:"CM Chicken",desc:"Korean fried chicken with soy garlic, spicy, and snow toppings",cuisine:"Korean Fried Chicken",address:"3180 Chestnut St",lat:39.9535917,lng:-75.1871746,rating:4.7,price:"$$",categories:["fast-casual"],dietary:["halal"],fri:"11 AM – 9 PM",sat:"11 AM – 9 PM",url:"https://www.cm-chicken.com/"},
+{id:"andpizza",name:"&pizza",desc:"Build-your-own personal pizzas with various toppings",cuisine:"Pizza",address:"3925 Walnut St",lat:39.9541463,lng:-75.2014479,rating:4.2,price:"$",categories:["fast-casual","pizza"],dietary:["vegetarian","vegan"],fri:"11 AM – 11:30 PM",sat:"11 AM – 11:30 PM",url:"https://andpizza.com/"},
+{id:"sweetgreen",name:"sweetgreen",desc:"Salads, warm bowls, wraps with seasonal ingredients",cuisine:"Salads / Bowls",address:"3925 Walnut St",lat:39.9540571,lng:-75.201033,rating:4.0,price:"$$",categories:["fast-casual"],dietary:["vegetarian","vegan","gluten-free"],fri:"10:30 AM – 10 PM",sat:"10:30 AM – 10 PM",url:"https://www.sweetgreen.com/"},
+{id:"canes",name:"Raising Cane's",desc:"Chicken fingers, Texas toast, coleslaw, fries",cuisine:"Chicken",address:"3925 Walnut St",lat:39.9540855,lng:-75.2008617,rating:4.1,price:"$",categories:["fast-casual","late-night"],dietary:[],fri:"10 AM – 3 AM",sat:"10 AM – 3 AM",url:"https://www.raisingcanes.com/"},
+{id:"asads",name:"Asad's Hot Chicken",desc:"Nashville-style hot chicken sliders, tenders, loaded fries (halal)",cuisine:"Nashville Hot Chicken",address:"16 S 40th St",lat:39.9567443,lng:-75.2022024,rating:4.8,price:"$",categories:["fast-casual","late-night"],dietary:["halal"],fri:"10 AM – 3 AM",sat:"10 AM – 3 AM",url:"https://www.asadshotchicken.com/"},
+{id:"white-dog",name:"White Dog Cafe",desc:"Farm-to-table American in historic brownstones",cuisine:"American / Farm-to-Table",address:"3420 Sansom St",lat:39.9535481,lng:-75.1929486,rating:4.4,price:"$$$",categories:["sit-down"],dietary:["vegetarian","gluten-free"],fri:"11 AM – 9:30 PM",sat:"9 AM – 9:30 PM",url:"https://whitedog.com/"},
+{id:"louie",name:"Louie Louie",desc:"French-American bistro with brunch and dinner",cuisine:"French / American",address:"3611 Walnut St",lat:39.953459,lng:-75.196005,rating:4.2,price:"$$",categories:["sit-down"],dietary:["vegetarian"],fri:"11 AM – 9:30 PM",sat:"10 AM – 9:30 PM",url:"https://louielouie.restaurant/"},
+{id:"han",name:"Han Dynasty",desc:"Sichuan Chinese including dan dan noodles, dry-pot, mapo tofu",cuisine:"Sichuan Chinese",address:"3711 Market St",lat:39.956727,lng:-75.197104,rating:4.3,price:"$$",categories:["sit-down"],dietary:["vegetarian"],fri:"11 AM – 10 PM",sat:"11 AM – 10 PM",url:"http://www.handynasty.net/ucity/"},
+{id:"lascala",name:"LaScala's FIRE",desc:"Italian with pasta, pizza, meatballs, salads",cuisine:"Italian",address:"3200 Chestnut St",lat:39.9539064,lng:-75.1892385,rating:4.3,price:"$$",categories:["sit-down"],dietary:["vegetarian"],fri:"11:30 AM – 10 PM",sat:"11:30 AM – 10 PM",url:"https://lascalasfire.com/university-city/"},
+{id:"walnut-st",name:"Walnut Street Cafe",desc:"American brunch and dinner with cocktails",cuisine:"American / Brunch",address:"2929 Walnut St",lat:39.9519594,lng:-75.1838368,rating:4.2,price:"$$",categories:["sit-down","bar"],dietary:["vegetarian"],fri:"8 AM – 10 PM",sat:"9 AM – 10 PM",url:"https://www.yelp.com/biz/walnut-street-cafe-philadelphia"},
+{id:"coop",name:"CO-OP Restaurant & Bar",desc:"American restaurant with brunch and dinner, located in The Study hotel",cuisine:"American",address:"20 S 33rd St",lat:39.9542729,lng:-75.1900401,rating:4.0,price:"$$",categories:["sit-down","bar","breakfast"],dietary:["vegetarian"],fri:"7 AM – 10 PM",sat:"7 AM – 10 PM",url:"https://www.yelp.com/biz/co-op-restaurant-and-bar-philadelphia"},
+{id:"sabrinas",name:"Sabrina's Cafe",desc:"Brunch spot with stuffed French toast, egg dishes, pancakes",cuisine:"Brunch / American",address:"227 N 34th St",lat:39.9599691,lng:-75.1906236,rating:4.5,price:"$$",categories:["breakfast"],dietary:["vegetarian"],fri:"8 AM – 3 PM",sat:"8 AM – 3 PM",url:"https://www.sabrinascafe.com/"},
+{id:"renatas",name:"Renata's Kitchen",desc:"Mediterranean with shakshuka, shawarma, brunch, cocktails",cuisine:"Mediterranean",address:"3940 Baltimore Ave",lat:39.9497224,lng:-75.2030875,rating:4.4,price:"$$",categories:["sit-down","bar"],dietary:["vegetarian"],fri:"10 AM – 11 PM",sat:"10 AM – 11 PM",url:"https://www.renatas-kitchen.com/"},
+{id:"uyghur",name:"Uyghur Noodle King",desc:"Hand-pulled noodles, lamb dumplings, kebabs, rice pilaf",cuisine:"Uyghur / Central Asian",address:"3816 Chestnut St, Unit 8",lat:39.9551348,lng:-75.1994835,rating:4.6,price:null,categories:["sit-down"],dietary:["halal"],fri:"11 AM – 10 PM",sat:"11 AM – 10 PM",url:"https://www.yelp.com/biz/uyghur-noodle-king-philadelphia"},
+{id:"new-deck",name:"New Deck Tavern",desc:"Irish pub with burgers, wings, beer selection, live music",cuisine:"Irish Pub",address:"3408 Sansom St",lat:39.9536548,lng:-75.1926496,rating:4.4,price:"$$",categories:["bar","sit-down"],dietary:["vegetarian"],fri:"11 AM – 1 AM",sat:"12 PM – 1 AM",url:"https://www.newdecktavern.com/"},
+{id:"landmark",name:"Landmark Americana",desc:"Sports bar with wings, burgers, outdoor firepit seating",cuisine:"American / Sports Bar",address:"3333 Market St",lat:39.9558821,lng:-75.1905026,rating:4.0,price:"$$",categories:["bar","late-night"],dietary:["vegetarian"],fri:"11 AM – 1 AM",sat:"11 AM – 1 AM",url:"https://www.yelp.com/biz/landmark-americana-university-city-philadelphia"},
+{id:"hibiscus",name:"Hibiscus Cafe",desc:"Fully vegan Caribbean café with cheesesteaks, curried dishes, smoothies",cuisine:"Caribbean Vegan",address:"4907 Catharine St",lat:39.9484461,lng:-75.2215534,rating:4.7,price:"$",categories:["fast-casual"],dietary:["vegan","vegetarian","dairy-free"],fri:"10 AM – 8 PM",sat:"10 AM – 8 PM",url:"https://shareecemills.wixsite.com/hibiscuscafe"},
+{id:"saads",name:"Saad's Halal Restaurant",desc:"Halal cheesesteaks, shawarma, hummus, fries, onion rings",cuisine:"Halal / Middle Eastern",address:"4500 Walnut St",lat:39.9550767,lng:-75.2118899,rating:4.5,price:"$",categories:["fast-casual"],dietary:["halal"],fri:"11 AM – 9:45 PM",sat:"11 AM – 9:45 PM",url:"https://www.yelp.com/biz/saads-halal-restaurant-philadelphia"},
+{id:"mood",name:"Mood Cafe",desc:"Pakistani home-cooking with biryani, tikka masala, lassi, chai",cuisine:"Pakistani",address:"4618 Baltimore Ave",lat:39.9486449,lng:-75.2158432,rating:4.7,price:"$",categories:["sit-down"],dietary:["halal","vegetarian"],fri:"12 PM – 9 PM",sat:"12 PM – 9 PM",url:"https://www.yelp.com/biz/mood-cafe-philadelphia"},
+{id:"penn-halal",name:"Penn Halal Gyro",desc:"Halal food truck with chicken and lamb over rice platters",cuisine:"Halal Cart",address:"237 S 40th St",lat:39.9524294,lng:-75.2027412,rating:4.7,price:null,categories:["fast-casual"],dietary:["halal"],fri:"10:30 AM – 8 PM",sat:"10:30 AM – 8 PM",url:"https://www.yelp.com/biz/penn-halal-gyro-philadelphia"},
+{id:"spread",name:"Spread Bagelry",desc:"Fresh bagels with creative cream cheese spreads, sandwiches",cuisine:"Bagels",address:"3602 Chestnut St",lat:39.9545125,lng:-75.1947364,rating:3.8,price:"$$",categories:["breakfast"],dietary:["vegetarian"],fri:"6 AM – 2:30 PM",sat:"6 AM – 2:30 PM",url:"https://spreadbagelry.com/location/penn/"},
+{id:"schmear44",name:"Schmear Bagel Parlor (44th St)",desc:"Bagel sandwiches with cream cheese schmears, gluten-free bagels available",cuisine:"Bagels",address:"265 S 44th St",lat:39.9531717,lng:-75.2102868,rating:4.7,price:null,categories:["breakfast"],dietary:["vegetarian","gluten-free"],fri:"7:30 AM – 9 PM",sat:"7:30 AM – 9 PM",url:"https://schmearit.com/"},
+{id:"schmear36",name:"Schmear Bagel Parlor (36th St)",desc:"Bagel sandwiches with flavored cream cheeses",cuisine:"Bagels",address:"3601 Market St",lat:39.9568588,lng:-75.1941429,rating:4.5,price:"$",categories:["breakfast"],dietary:["vegetarian"],fri:"7:30 AM – 1:30 PM",sat:"8 AM – 1:30 PM",url:"https://schmearit.com/"},
+{id:"barts",name:"Bart's Bagels",desc:"Hand-rolled bagels, breakfast sandwiches, flavored schmears",cuisine:"Bagels",address:"3945 Lancaster Ave",lat:39.9627522,lng:-75.2012518,rating:4.6,price:"$$",categories:["breakfast"],dietary:["vegetarian"],fri:"7:30 AM – 2 PM",sat:"7:30 AM – 2 PM",url:"https://www.yelp.com/biz/barts-bagels-west-philadelphia-philadelphia"},
+{id:"savas",name:"Savas Brick Oven Pizza",desc:"Brick oven pizza, wings, cheesesteaks",cuisine:"Pizza",address:"3505 Lancaster Ave",lat:39.9583029,lng:-75.1927185,rating:4.1,price:"$",categories:["pizza","late-night"],dietary:["vegetarian"],fri:"10 AM – 2 AM",sat:"10 AM – 2 AM",url:"https://www.yelp.com/biz/savas-brick-oven-pizza-philadelphia"},
+{id:"allegro",name:"Allegro Pizza & Grill",desc:"Thin-crust pizza, cheesesteaks, beer on tap",cuisine:"Pizza / Italian",address:"3942 Spruce St",lat:39.9514814,lng:-75.2029001,rating:4.1,price:"$",categories:["pizza"],dietary:["vegetarian"],fri:"10 AM – 10 PM",sat:"10 AM – 10 PM",url:"https://www.yelp.com/biz/allegro-pizza-and-grill-philadelphia"}
+];
+
+const CAT={"coffee":{l:"Coffee & Café",c:"#6B4226"},"fast-casual":{l:"Fast Casual",c:"#D4762C"},"sit-down":{l:"Sit-Down",c:"#2D5F8A"},"bar":{l:"Bar & Drinks",c:"#7B2D5F"},"breakfast":{l:"Breakfast / Brunch",c:"#C4973B"},"pizza":{l:"Pizza",c:"#C0392B"},"late-night":{l:"Late Night",c:"#34495E"}};
+const DIET={"vegan":{l:"Vegan",c:"#27AE60",b:"#E8F8EE"},"vegetarian":{l:"Vegetarian",c:"#2ECC71",b:"#EAFAF1"},"gluten-free":{l:"Gluten-Free",c:"#E67E22",b:"#FEF5E7"},"halal":{l:"Halal",c:"#2980B9",b:"#EBF5FB"},"dairy-free":{l:"Dairy-Free",c:"#8E44AD",b:"#F4ECF7"}};
+const VEN={lat:39.9522,lng:-75.1901};
+
+let activeCats=[],activeDiets=[],activeTime="all";
+
+// --- Leaflet Map ---
+const map=L.map('map').setView([VEN.lat,VEN.lng],15);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  maxZoom:18
+}).addTo(map);
+
+// Venue marker (custom red icon)
+const venueIcon=L.divIcon({
+  html:'<div style="width:28px;height:28px;background:#C0392B;border:3px solid white;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:white;font-size:14px;font-weight:bold">★</div>',
+  iconSize:[28,28],iconAnchor:[14,14],className:''
+});
+L.marker([VEN.lat,VEN.lng],{icon:venueIcon,zIndexOffset:1000})
+  .addTo(map)
+  .bindPopup('<div class="popup-name">David Rittenhouse Laboratory</div><div class="popup-meta">209 S 33rd St (VENUE)</div>');
+
+let markers=[];
+function updateMapMarkers(list){
+  markers.forEach(m=>map.removeLayer(m));
+  markers=[];
+  list.forEach(r=>{
+    const color=r.categories[0]&&CAT[r.categories[0]]?CAT[r.categories[0]].c:"#666";
+    const icon=L.divIcon({
+      html:'<div style="width:14px;height:14px;background:'+color+';border:2px solid white;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.3)"></div>',
+      iconSize:[14,14],iconAnchor:[7,7],className:''
+    });
+    const m=L.marker([r.lat,r.lng],{icon:icon})
+      .addTo(map)
+      .bindPopup('<div class="popup-name">'+esc(r.name)+'</div><div class="popup-meta">'+esc(r.cuisine)+(r.price?' · '+r.price:'')+'</div><div class="popup-hours">Fri: '+esc(r.fri)+'<br>Sat: '+esc(r.sat)+'</div><a href="#" onclick="scrollToCard(\''+r.id+'\');return false" style="display:block;margin-top:6px;font-size:12px;color:#2D5F8A;font-weight:600">View listing ↓</a>');
+    markers.push(m);
+  });
+}
+
+// Legend
+const leg=document.getElementById('map-legend');
+Object.entries(CAT).forEach(([k,v])=>{
+  leg.innerHTML+='<span><span class="dot" style="background:'+v.c+'"></span>'+v.l+'</span>';
+});
+leg.innerHTML+='<span><span class="dot" style="background:#C0392B;box-shadow:0 0 0 2px #C0392B"></span>Venue</span>';
+
+// --- Utilities ---
+function dist(r){const dLat=(r.lat-VEN.lat)*Math.PI/180,dLon=(r.lng-VEN.lng)*Math.PI/180;const a=Math.sin(dLat/2)**2+Math.cos(VEN.lat*Math.PI/180)*Math.cos(r.lat*Math.PI/180)*Math.sin(dLon/2)**2;return 3958.8*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
+function walkMin(r){return Math.round(dist(r)*5280/260);}
+function starsHTML(v){const f=Math.floor(v),p=v%1;let s='<span class="stars">'+"★".repeat(f);if(p>=0.3&&p<0.8)s+="½";else if(p>=0.8)s+="★";s+='<span class="se">'+"★".repeat(5-f-(p>=0.3?1:0))+"</span>"+'<span class="sn">'+v+"</span></span>";return s;}
+function esc(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+
+function doFilter(){
+  let list=DATA.filter(r=>{
+    if(activeCats.length>0&&!activeCats.some(c=>r.categories.includes(c)))return false;
+    if(activeDiets.length>0&&!activeDiets.every(d=>r.dietary.includes(d)))return false;
+    if(activeTime==="fri-dinner"){const cl=r.fri.split("–")[1]?.trim();if(!cl)return false;const h=parseInt(cl);if(cl.includes("AM"))return true;if(cl.includes("PM")&&(h>=7||h===12))return true;return false;}
+    if(activeTime==="sat-morning"){if(r.sat==="Closed")return false;const op=r.sat.split("–")[0]?.trim();if(!op)return false;const h=parseInt(op);return op.includes("AM")&&h<=10;}
+    return true;
+  });
+  list.sort((a,b)=>dist(a)-dist(b));
+  return list;
+}
+
+function renderCards(){
+  const list=doFilter();
+  updateMapMarkers(list);
+  const has=activeCats.length>0||activeDiets.length>0||activeTime!=="all";
+  const sum=document.getElementById("summary");
+  sum.style.display=has?"flex":"none";
+  document.getElementById("count").innerHTML="Showing <strong>"+list.length+"</strong> of "+DATA.length+" places";
+  const cont=document.getElementById("cards");
+  if(list.length===0){cont.innerHTML='<div class="nr"><div style="font-size:28px;margin-bottom:8px">No results</div><div style="font-size:14px">No places match your current filters. Try removing some filters.</div></div>';return;}
+  cont.innerHTML=list.map(r=>{
+    const w=walkMin(r);
+    const catTags=r.categories.map(c=>CAT[c]?'<span class="tag" style="background:'+CAT[c].c+'15;color:'+CAT[c].c+'">'+CAT[c].l+"</span>":"").join("");
+    const dietTags=r.dietary.map(d=>DIET[d]?'<span class="tag" style="background:'+DIET[d].b+";color:"+DIET[d].c+'">'+DIET[d].l+"</span>":"").join("");
+    const dirUrl="https://www.google.com/maps/dir/?api=1&origin=209+S+33rd+St,+Philadelphia,+PA+19104&destination="+r.lat+","+r.lng+"&travelmode=walking";
+    return '<div class="card" id="card-'+r.id+'"><div class="ch"><div style="min-width:0;flex:1"><h3 class="cn"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.name)+' ↗</a></h3><div class="cc">'+esc(r.cuisine)+(r.price?" · "+r.price:"")+'</div></div><div class="cr">'+starsHTML(r.rating)+'<div class="wt">~'+w+' min walk</div></div></div><p class="cd">'+esc(r.desc)+'</p><div class="tags">'+catTags+dietTags+'</div><div class="hb"><div><strong>Fri 5/15:</strong> '+esc(r.fri)+'</div><div><strong>Sat 5/16:</strong> '+esc(r.sat)+'</div></div><div class="ca">'+esc(r.address)+' · <a href="'+dirUrl+'" target="_blank" rel="noopener noreferrer">Walking directions</a></div></div>';
+  }).join("");
+}
+
+function makeBtn(text,color,active){
+  const b=document.createElement("button");b.className="fb";b.textContent=text;
+  if(active){b.style.borderColor=color;b.style.background=color;b.style.color="#fff";}
+  else{b.style.color=color;b.style.borderColor="#ccc";}
+  return b;
+}
+function renderFilters(){
+  const tf=document.getElementById("time-filters");tf.innerHTML="";
+  [["all","Show All"],["fri-dinner","Friday Dinner (open past 7 PM)"],["sat-morning","Saturday Breakfast (open by 10 AM)"]].forEach(([v,l])=>{
+    const b=makeBtn(l,"#1A1A2E",v===activeTime);
+    b.onclick=()=>{activeTime=v;renderFilters();renderCards();};tf.appendChild(b);
+  });
+  const cf=document.getElementById("cat-filters");cf.innerHTML="";
+  Object.entries(CAT).forEach(([k,v])=>{const a=activeCats.includes(k);const b=makeBtn(v.l,v.c,a);
+    b.onclick=()=>{activeCats=a?activeCats.filter(x=>x!==k):[...activeCats,k];renderFilters();renderCards();};cf.appendChild(b);});
+  const df=document.getElementById("diet-filters");df.innerHTML="";
+  Object.entries(DIET).forEach(([k,v])=>{const a=activeDiets.includes(k);const b=makeBtn(v.l,v.c,a);
+    b.onclick=()=>{activeDiets=a?activeDiets.filter(x=>x!==k):[...activeDiets,k];renderFilters();renderCards();};df.appendChild(b);});
+}
+function clearAll(){activeCats=[];activeDiets=[];activeTime="all";renderFilters();renderCards();}
+
+function scrollToCard(id){
+  const el=document.getElementById("card-"+id);
+  if(!el)return;
+  el.scrollIntoView({behavior:"smooth",block:"center"});
+  el.style.borderColor="#2D5F8A";el.style.boxShadow="0 2px 12px rgba(45,95,138,0.2)";
+  setTimeout(()=>{el.style.borderColor="#E8E8E8";el.style.boxShadow="0 1px 4px rgba(0,0,0,.04)";},2000);
+}
+
+renderFilters();
+renderCards();
+</script>
+</body>
+</html>
